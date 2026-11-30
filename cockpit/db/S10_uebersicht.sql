@@ -1,0 +1,70 @@
+-- EMU Cockpit · Stufe S10 · Versand, Mahnungen, Wiederkehrend, Exporte, E-Rechnung, Rechte und Audit (Übersicht, 06.10.2026)
+-- Nur Dokumentation. Die Migrationen liegen in den Dateien S10_1 bis S10_6 und sind angewendet.
+
+-- Datenbank
+-- 1) emu_cockpit_s10_schema (S10_1)
+--    belege: gueltig_bis, angebot_status, ursprung_typ und ursprung_id, veraltet, abzug_netto, abzug_steuer, abzug_brutto.
+--    Steuerregel OHNE (Auszahlungsabrechnung ohne Rechnungscharakter). Neue Tabellen versand_protokoll (nur anfügen), mahnungen,
+--    beleg_abzuege, wiederkehrende_belege, creator_steuerdaten (nur Inhaber, UID im Audit maskiert), export_protokoll (nur anfügen).
+--    Einstellungen Mahnstufen 7, 14, 28 Tage, Abstand 7, Frist 7, Zinsen und Pauschale aus, Basiszinssatz 1,53, Blindkopie EMU-Postfach,
+--    Angebot 30 Tage, Gutschrift aus.
+-- 2) emu_cockpit_s10_belegarten (S10_2)
+--    f_beleg_entwurf(kunde, vorlage, art) für Rechnung, Angebot, Anzahlung, Teil- und Schlussrechnung. Prüfliste je Art, Ausstellen je Art,
+--    f_angebot_status, f_angebot_uebernehmen (Rückfrage bei abgelaufen über Hinweis ABGELAUFEN), f_angebote_ablaufen,
+--    f_schluss_abzuege_setzen, f_wiederkehrend_anlegen, f_wiederkehrend_beenden, f_wiederkehrende_faellig (Entwurf plus Aufgabe Freigeben),
+--    v_belege_liste mit Abzug und den neuen Spalten.
+-- 3) emu_cockpit_s10_ablaeufe (S10_3)
+--    Zahlungen gegen den Restbetrag nach Abzug, Erlöse für Anzahlung, Teil- und Schlussrechnung, Storno je Art, Korrektur behält die Art.
+--    Mahnwesen: f_mahnvorschlaege (Nachtlauf), f_mahnung_erstellen (Zinsen und Pauschale nur wenn eingeschaltet), f_mahnung_verwerfen,
+--    PDF-Pfad, Mahnung gegenstandslos bei Zahlung. Versand: f_versand_vorbereiten (PDF, Rechnungs-E-Mail, Zustimmung nach § 11 Abs 2 UStG,
+--    Vorlage oder Standardtext) und f_versand_protokollieren (Dienstschlüssel). Export: f_export_erlaubt, f_export_protokollieren,
+--    f_export_buchhaltung (Entwürfe nie, Teamhonorar nur für den Inhaber). Auszahlungsabrechnungen: f_aa_entwurf_erzeugen, f_aa_entwuerfe,
+--    Trigger beim Freigeben der Abrechnung und bei späteren Änderungen (veraltet). Nachtlauf mit den Schritten Angebote, Wiederkehrend,
+--    Mahnwesen. Betriebskontrolle „EMU Mailversand“.
+-- 4) emu_cockpit_s10_export_auszahlungen (S10_5): bezahlte Auszahlungen ohne Zahlungsdatum aus dem Excel nach Abrechnungsmonat, mit Hinweis.
+-- 5) emu_cockpit_s10_abzuege_bleiben (S10_6): Abzüge einer stornierten Schlussrechnung bleiben erhalten, Anzahlungen sind wieder frei.
+-- 6) emu_cockpit_s10_ui_stuetzen (S10_4): f_anzahlungen_waehlbar, f_rechte_liste, f_export_recht_setzen, f_audit_tabellen.
+
+-- Edge Functions (alle verify_jwt)
+-- beleg-pdf Version 2: zusätzlich Mahnungen ({ mahnung_id }), Angebot, Auszahlungsabrechnung, Schlussrechnung mit abgesetzten Anzahlungen,
+--   Storno einer Schlussrechnung, Entwürfe an Creator. Übernommene Belege bekommen nie ein neues PDF (400, Hinweis auf den Datei-Import).
+-- beleg-senden Version 1: nodemailer 9 über Port 465 (TLS). Daten aus f_versand_vorbereiten, Anhang gegen den SHA-256 geprüft,
+--   eigene Message-ID, jeder Versuch im Versandprotokoll. Ohne Secrets 503 „Mailversand ist noch nicht eingerichtet“, kein Protokoll.
+--   Secrets setzt Edin selbst: EMU_SMTP_HOST, EMU_SMTP_USER, EMU_SMTP_PASS, optional EMU_SMTP_PORT (465) und EMU_SMTP_FROM.
+-- export-zip Version 1: CSV-Listen Ausgangsbelege, TikTok-Portalbelege, Zahlungen, Auszahlungen an Creator, Ausgaben (Semikolon, UTF-8 mit
+--   BOM, Dezimalkomma, TT.MM.JJJJ, Formelschutz), LIESMICH.txt mit Hinweisen, PDFs aus emu-belege, SHA-256 im Export-Protokoll.
+-- erechnung Version 1: XRechnung 3.0 (UBL 2.1). Rechnung 380, Korrektur 384, Anzahlung und Teilrechnung 326, Schlussrechnung 380 mit
+--   bereits gezahltem Betrag, Storno als CreditNote 381. Steuerregeln S, AE, E, O. Pflichtfelder vorab geprüft, sonst 422 mit Feldliste.
+
+-- Oberfläche (Lovable)
+-- S10a (Commit e3352bf, 15,8 Credits): Belegarten in Liste und Neuanlage, Belegseite je Art (Angebot mit Status und Übernahme, Schluss-
+--   rechnung mit Abzügen, Creator-Empfänger, veraltet, Ursprung), Als wiederkehrend anlegen, VersandDialog, Versandprotokoll und Mahnungen
+--   am Beleg, Seiten Zur Freigabe, Mahnungen, Wiederkehrend, Export, Mahnstufe in den offenen Posten, Knopf Auszahlungsabrechnungen
+--   vorbereiten, Neues Angebot in der Kundenakte, Korrekturen aus S9.
+-- S10b (Commit b5ca038, 7,5 Credits): Rechte mit Matrix und Exportrecht, Audit-Log mit Filtern, Reiter Änderungen in Creator-, Kunden-
+--   und Partnerakte, Reiter Steuerdaten mit Pill „Steuerstatus unbekannt“, Knopf E-Rechnung mit Feldliste bei 422, Spalten des
+--   Versandprotokolls. Lovable S10 gesamt 23,3 Credits.
+-- Browserprüfung 06.10.2026 ~04:30 als Edin: alle neuen Seiten laden, Rechnungsliste mit neuen Filtern, E-Rechnung für EMU-2026-001
+--   meldet nur BT-49 (Rechnungs-E-Mail fehlt), Dialog „Als wiederkehrend anlegen“ geöffnet und ohne Speichern geschlossen, Angebots-
+--   entwurf angelegt (Gültig bis, Angebotssumme, Prüfliste je Art), Vorschau-PDF 200 in 1,5 s kalt und 0,8 s warm, Entwurf wieder
+--   gelöscht, Rechte, Audit-Log, Änderungen der Kundenakte, Steuerdaten der Creator-Akte, Belegseite bei 375 px ohne Querscrollen.
+--   Export Juli bis September im Seitenkontext: 200 in 0,6 s, 45 Zeilen (2 Ausgangsbelege, 5 Portalbelege, 3 Zahlungen, 18 Auszahlungen,
+--   17 Ausgaben) gleich den Rohdaten, Protokolleintrag mit SHA-256 und Hinweisen. Oktober hat noch keine Buchungen.
+--   Kleinigkeiten offen: Feld „An“ im Versanddialog ist type=email und nimmt keine Liste mit Komma an; nach dem Löschen eines Entwurfs
+--   fragt die Seite einmal die Prüfliste des gelöschten Belegs ab (Fehler 500 nur in der Konsole).
+
+-- M14: SKILL.md von emu-liga-sweep, emu-liga-sweep-nachhol und emu-montags-briefing setzen den Akteur (task:…), das Briefing schreibt eine
+--   Zeile in emu.task_laeufe, der Sweep bleibt bei emu.sweep_log (beides in v_task_laeufe). Sicherungen SKILL.md.bak_20261006.
+--   DM-Wächter, DM-Wächter morgens und Nachprüfung hatten das schon. Probeläufe sind die nächsten regulären Läufe.
+-- M13 (EMU Connect zwei Wochen parallel, dann Weiterleitung) ist bewusst noch nicht umgesetzt.
+
+-- Abnahme 06.10.2026
+--  „XRechnung besteht den Validator“: offizielle KoSIT-Konfiguration XRechnung 3.0.2 vom 31.08.2026 (XSD UBL 2.1, Schematron EN 16931 und
+--  XRechnung) mit Saxon-HE lokal: Rechnung, Korrektur mit Rabatt, Anzahlung, Schlussrechnung mit Abzug, Storno als CreditNote,
+--  Reverse Charge mit negativer Position, Drittland in USD: 0 Fehler, nur der Informationshinweis BR-DE-TMP-32 bei Anzahlung und Storno
+--  ohne Leistungszeitraum. Fehlen Pflichtangaben, kommt die Feldliste statt einer Datei.
+--  „Export Oktober vollständig“: Oktober hat noch keine Buchungen; Vollständigkeit am Zeitraum Juli bis September belegt (45 von 45).
+--  Der eigentliche Oktober-Export folgt nach Monatsende.
+--  „Ablauf 1 unter 10 Sekunden mit echtem Versand an das EMU-Postfach“: offen, bis Edin die SMTP-Secrets einträgt.
+--  Tests mit Rücknahme: Angebot → Rechnung, Anzahlung und Schlussrechnung mit Abzug, wiederkehrender Entwurf mit Monatstext,
+--  Mahnvorschläge und Mahnung mit Stufe, AA-Entwürfe September (13, Summe gleich offene Auszahlungen), Rollen 42501.

@@ -1,0 +1,82 @@
+-- =====================================================================
+-- EMU Cockpit · Stufe S8 Abrechnung (AB1 bis AB10) · Datenbank (06.10.2026)
+-- Volltext: S8_1_schema.sql bis S8_6_ausgabe_verwerfen.sql in diesem Ordner, oder
+--   select name, statements from supabase_migrations.schema_migrations where name like 'emu_cockpit_s8%' order by version;
+-- Auftrag Edin 06.10.2026: „weiter“ (nach S7). Sicherung vorher: Schema emu_sicherung, Tabellen *_20261006.
+-- =====================================================================
+
+-- 1) emu_cockpit_s8_enums, emu_cockpit_s8_schema (S8_1)
+--    settlement_status + gestundet, expense_category + steuerberatung, teamhonorar.
+--    periods: fx_einnahmen_usd_eur (leer = Auszahlungskurs), fx_km_eur 1,95583, Kurs- und Abschlussvermerke.
+--    settlements: liste, brutto_eur (volle Nachkommastellen), regel_id, monatswert_id, Stundung, Zahlung, hinweis, quelle.
+--    promet_income: art bonus/sonstige, status geschaetzt/eingereicht/bezahlt, eingang_eur/_am, eindeutig je Monat, Markt, Art.
+--    expenses: bezahlt_am, partner_id, netto_eur, vorsteuer_eur, dokument_id; Teamhonorar nur für den Inhaber lesbar.
+--    debts: status, grund. Neu: abrechnungsregeln (versioniert, ohne Überlappung), lohn_details (nur Inhaber),
+--    migration_abgleich. Sperr-Trigger: Zeilen abgeschlossener Monate unveränderlich, Kurse eingefroren.
+
+-- 2) emu_cockpit_s8_m6_daten, _teil2 (S8_2, M6 und M7 aus EMU_Promet_v5.xlsx Stand 01.10.2026)
+--    Kurse Feb–Mär 0,86, Apr–Sep 0,85, Einnahmen September 0,89. Oktober angelegt, Kurse noch zu bestätigen.
+--    120 Abrechnungszeilen, 24 Bonus-Einnahmen, 1 sonstige (Beratung LogiX GmbH August 5.000, eingereicht),
+--    42 Ausgaben Feb–Sep, Schulden und Tilgungen nachgeführt, 20 Regeln (50 % USD, 3 % Coins), 89 Monatswerte Apr–Sep.
+--    Vertrauliches entfernt: KM-Fixum aus Notizen, IBAN, Lohndetails (nur „laut LV MM/JJJJ“).
+
+-- 3) emu_cockpit_s8_funktionen_a und _b (S8_3)
+--    settlements.art anteil/kampagne/korrektur (je Monat und Creator eine Anteil-Zeile), Korrektur nur mit Verweis.
+--    periods.freigegeben_am/_von. creator_bankdaten (nur Inhaber, IBAN mit Prüfziffer, im Protokoll maskiert).
+--    teamhonorare (KM, anteilig ab Start, nur Inhaber). Tilgung nie über dem Rest, Schuldstatus folgt dem Rest.
+--    Ausgaben nur im Zahlungsmonat (Trigger).
+--    Views: v_guv neu (Einnahmen voll summiert, Auszahlungen je Zeile auf Cent, abgeleitete Zeilen aus gerundeten Werten,
+--    vorläufig ohne Portalbeleg oder Zahlung), v_abrechnung_monate, v_abrechnung_zeilen, v_offene_auszahlungen
+--    (Frist 10. Folgemonat, KYC-Hinweis, IBAN), v_schulden, v_tilgungen, v_einnahmen (Kursdifferenz), v_ausgaben,
+--    v_abrechnungsregeln, v_migration_abgleich (Cockpit-Wert live). v_promet mit Coins-Zweig, v_settlements je Zeile
+--    gerundet, v_lage_geld aus denselben Quellen. Alle security_invoker.
+--    RPCs (nur Inhaber): f_periode_anlegen, f_kurse_bestaetigen, f_regel_setzen, f_regel_beenden, f_bankdaten_setzen,
+--    f_abrechnung_berechnen, f_periode_freigeben, f_abrechnung_status, f_zusatzzeile_anlegen, f_auszahlung_buchen,
+--    f_auszahlung_zuruecknehmen, f_stundung_setzen, f_schuld_anlegen, f_schuld_tilgen, f_einnahme_setzen,
+--    f_ausgaben_vorschlagen, f_ausgabe_bezahlt, f_ausgabe_verwerfen, f_lohn_erfassen, f_abgleich_klaeren,
+--    f_periode_abschliessen. Hilfen f_eur (deutsches Zahlenformat), f_monat_text, f_regel_am, f_iban_gueltig.
+--    Regel-Aufgaben: PORTALBELEG_FEHLT (ab August 2026, 15. des Folgemonats, erledigt sich selbst),
+--    STUNDUNG_FAELLIG (30 Tage vor Fälligkeit, erledigt sich mit der Zahlung).
+
+-- 4) emu_cockpit_s8_abgleich (S8_4): 80 Zeilen, je Monat Feb–Sep zehn Kennzahlen aus GuV-Blatt und Monatsblatt.
+--    Juli und September cent-genau gleich. Abweichend: Feb (Umsatz 53.660 und Brutto 22.100 sind Handwerte im GuV-Blatt),
+--    Mär (Umsatz gerundet, Brutto-Handwert 13.355), Apr (Brutto-Handwert 5.024,80), Mai (Brutto-Handwert 9.572,
+--    Sanel −550 statt −650), Jun (+29,89 aljooojunior im GuV-Juni, im Monatsblatt im Juli), Aug (lukavujovic.official
+--    44,80 fehlt im GuV-Blatt). Monate mit ungeklärter Abweichung lassen sich nicht abschließen.
+
+-- 5) emu_cockpit_s8_status_bereinigung: Status an die Beträge angepasst, Beträge unverändert.
+--    September Ultimate „an Schulden“ mit Rest 527,88 → offen. Mai Ultimate und Huda, Juni Ultimate „offen“ mit Netto 0
+--    → an Schulden. August nihad_kantic_sike „offen“ ohne Umsatz → kein Umsatz. Vermerk im hinweis.
+
+-- 6) emu_cockpit_s8_berechnen_fix (S8_5): Monatswert „nicht gefunden“ ergibt „kein Umsatz“, berechnete unbezahlte
+--    Zeilen ohne Monatswert oder Regel fallen bei der nächsten Berechnung weg, Monatswert bleibt löschbar.
+-- 7) emu_cockpit_s8_ausgabe_verwerfen (S8_6): unbezahlte Ausgabe verwerfen.
+-- 8) emu_cockpit_s8_januar_kurse: Januar 2026 (abgeschlossener Sammelposten) gilt als „Kurse bestätigt“, Kurse unverändert.
+-- 9) emu_cockpit_s8_einnahmen_voll: v_einnahmen geplant_eur und kursdifferenz_eur mit vollen Nachkommastellen,
+--    damit die Summe der Einnahmen-Seite der GuV entspricht (September 21.250,90).
+
+-- Abnahme 06.10.2026 (Tests mit Rücknahme, angemeldet als Edin, Alex, Nadira, anon):
+--  Oktober: Kurse bestätigt, Ultimate 1.000 $ → 425,00 €, Jelena 100.000 Coins → 25,50 €, _anamaria_273 ohne Regel
+--  gemeldet, 16 Werte fehlen. Vorschuss 300 € → Verrechnung −300, Netto 125, zweimal berechnet ohne Doppelbuchung.
+--  Freigabe gesperrt (Monatswerte, Regel), Auszahlung ohne Freigabe gesperrt. Auszahlung Mica 466,89 gebucht,
+--  Abweichung ohne Grund abgelehnt, mit Grund gebucht, gestundete Zeile vor Fälligkeit gesperrt, Zukunftsdatum gesperrt,
+--  Rücknahme mit Vermerk. Stundung in der Vergangenheit abgelehnt. Kampagnen-Bonus angelegt, Korrektur ohne Verweis
+--  abgelehnt. Tilgung über dem Rest abgelehnt. Einnahme mit Eingang → bezahlt, Kursdifferenz −199,51. Vorschlag Oktober:
+--  6 Posten, Teamhonorar 409,03 € (800 KM). Zahlungsmonat geprüft. Lohn ohne Doppelzeile. Juli abgeschlossen → Zeilen
+--  und Kurse gesperrt; September nicht abschließbar (12 Zeilen ohne Endstatus, 2 Einnahmen, 4 Abweichungen).
+--  Regelversion ab 01.11. beendet die alte am 31.10. IBAN-Prüfziffer greift. Regel-Aufgabe „Portalbeleg August 2026
+--  fehlt: BK, DE, UK“. Alex und Nadira sehen nichts, alle RPCs 42501, direkte Updates 0 Zeilen, anon 42501.
+--  Security Advisor: keine neue Warnung im Schema emu.
+-- Offene Auszahlungen nach der Migration: 16 Zeilen, 6.826,09 € (August 103,21, September 6.722,88),
+-- dazu Hamza März 1.023,40 € angehalten.
+
+-- UI 06.10.2026: S8a Commit 98d2e36 (15,5 Credits): /abrechnung (Monatsliste, Monat mit Kursen, Berechnen, Freigeben,
+-- Abschließen, offene Punkte mit Sprung, Zeilenmenü Status, Stunden, Auszahlen, Zurücknehmen, Korrektur, Kampagne),
+-- /abrechnung/auszahlungen (Offen mit Taste B, Sammelbuchung, Rückgängig 10 s, CSV-Überweisungsliste; Bezahlt; Gestundet;
+-- Schulden mit Tilgungen). S8b Commit c420a57 (17,5 Credits): /abrechnung/einnahmen, /abrechnung/ausgaben (Lohn,
+-- Vorschläge, Verwerfen), /ergebnis (GuV mit Abgleich und Klären), /verwaltung/regeln (Versionen, Bankdaten,
+-- Teamhonorare); dazu CreatorSuche statt Liste und Korrektur-Monat. Code gegengelesen, alle RPCs und Spalten stimmen.
+-- Browser mit Edins Login: Summen gleich der DB, Taste B öffnet den Dialog vorbelegt (abgebrochen, nichts gebucht),
+-- Monatswerte und Dokumente nach dem Umbau ok, keine Konsolenfehler, 375 px ohne Querscrollen.
+-- Sammelkorrektur (Brief emu-cockpit/lovable/S8_korrektur.md): Startdatum neue Regelversion, Quelle beim Teamhonorar,
+-- leere Monate im Ergebnis, USD mit zwei Stellen, kein Umbruch bei Beträgen, Status „angehalten“, letzte Tilgung als Monat.

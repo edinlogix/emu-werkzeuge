@@ -1,0 +1,18 @@
+-- EMU Cockpit · Prüfbericht 12.10.2026, Block 3, Datenbank-Anteil (Auftrag Edin „alles gleich erledigen“, 12.10.2026)
+-- Angewendet von Claude als Migrationen; Volltext in supabase_migrations.schema_migrations.
+--
+-- 1) emu_v_lage_geld_forderungen (Befund 17): v_lage_geld lieferte forderungen_offen_eur und belege_ueberfaellig als NULL.
+--    Jetzt aus v_offene_posten: Summe offen ohne Guthaben, Anzahl überfällig ohne Guthaben. Stand 12.10.: 0,00 € / 0.
+--
+-- 2) Einstellung medien_basis (Befund 45), Akteur claude:auftrag-edin-pruefung-block3:
+--    schluessel 'medien_basis', wert "C:\Users\ES-SmartCargo\Desktop\EMU Live Agentur\", art regel.
+--    medien.tsx liest den Pfad seit Block 3 aus den Einstellungen statt fest im Code.
+--
+-- 3) emu_verstoss_frist_wiener_zeit (Befund 42): f_verstoss_frist rechnete die Einspruchsfrist mit 23:59 UTC,
+--    in Wien also 00:59 des Folgetags. Jetzt 23:59 Europe/Vienna an beiden Stellen (Frist Folgemonat, Sperrende).
+--    Offene Fristen per Leer-Update neu gerechnet (Trigger setzt einspruch_frist), 1 Zeile: 04.11.2026 23:59 Wien.
+--    Client zeigt seit Block 3 nur das Datum „bis 04.11.2026“.
+--
+-- Nicht geändert, Entscheidung Edin: Befunde 11 (Sammelposten Jänner), 12 (Kurs April 0,85/0,86), 14 (Spalte active),
+-- 15 (Manager-Zuordnung), 16 (Excel-Abweichungen klären), 35 (Anonymisierungsstrecke), 44 (Steuerregeln belegt),
+-- 38 (Lovable-Abzeichen in den Projekteinstellungen).

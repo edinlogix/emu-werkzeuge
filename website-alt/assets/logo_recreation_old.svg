@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 500 500">
+  <defs>
+    <linearGradient id="ringGrad" x1="0%" y1="20%" x2="100%" y2="80%">
+      <stop offset="0%" stop-color="#e91e63"/>
+      <stop offset="35%" stop-color="#2196a8"/>
+      <stop offset="70%" stop-color="#25c4c4"/>
+      <stop offset="100%" stop-color="#17c3b2"/>
+    </linearGradient>
+    <linearGradient id="swooshGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fe2c55"/>
+      <stop offset="100%" stop-color="#c2185b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Pinker Swoosh links -->
+  <path d="M 150 120
+           C 90 160, 75 260, 120 330
+           C 140 360, 165 380, 195 392
+           C 150 350, 130 300, 133 245
+           C 136 190, 160 150, 195 122
+           C 180 115, 163 114, 150 120 Z"
+        fill="url(#swooshGrad)"/>
+
+  <!-- Sprechblasen-Ring mit Verlauf -->
+  <path d="M 250 60
+           C 145 60, 85 135, 85 235
+           C 85 320, 140 390, 220 405
+           L 250 445 L 280 405
+           C 360 390, 415 320, 415 235
+           C 415 135, 355 60, 250 60 Z
+           M 250 98
+           C 335 98, 379 158, 379 235
+           C 379 310, 325 368, 250 368
+           C 175 368, 121 310, 121 235
+           C 121 158, 165 98, 250 98 Z"
+        fill="url(#ringGrad)" fill-rule="evenodd"/>
+
+  <!-- Innere dunkle Fläche -->
+  <circle cx="250" cy="233" r="132" fill="#1e2148"/>
+
+  <!-- Schriftzug -->
+  <text x="250" y="205" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="64" font-weight="800" fill="#ffffff" letter-spacing="2">EMU</text>
+  <text x="250" y="258" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="46" font-weight="700" fill="#ffffff" letter-spacing="10">LIVE</text>
+  <text x="250" y="296" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="21" font-weight="700" fill="#ffffff" letter-spacing="2">TIKTOK LIVE</text>
+  <text x="250" y="320" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif"
+        font-size="14" font-weight="600" fill="#cfd2e8" letter-spacing="4">— PARTNER —</text>
+
+  <!-- Pinkes Hexagon-Badge mit Note -->
+  <g transform="translate(250, 388)">
+    <path d="M 0 -42 L 36 -21 L 36 21 L 0 42 L -36 21 L -36 -21 Z" fill="#e91e63"/>
+    <path d="M 8 -22 C 10 -14, 16 -9, 24 -8 L 24 2 C 17 2, 11 -1, 8 -4
+             L 8 14 C 8 24, 0 31, -9 31 C -18 31, -25 24, -25 15
+             C -25 6, -18 -1, -9 -1 C -7 -1, -5 -0.6, -3 0 L -3 -22 Z"
+          fill="#ffffff"/>
+  </g>
+</svg>

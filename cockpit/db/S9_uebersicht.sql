@@ -1,0 +1,74 @@
+-- =====================================================================
+-- EMU Cockpit · Stufe S9 Rechnungen Kern (RE1 bis RE8, RE10, RE12, RE18, RE21, RE22) · Datenbank (06.10.2026)
+-- Volltext: S9_1_schema.sql bis S9_7_testbelege_entfernen.sql in diesem Ordner, oder
+--   select name, statements from supabase_migrations.schema_migrations where name like 'emu_cockpit_s9%' order by version;
+-- Edge Function beleg-pdf: emu-cockpit/edge/beleg-pdf (index.ts, pdf.ts, logo.ts). Auftrag Edin 06.10.2026: „weiter“, „alle Stufen fertigmachen“.
+-- =====================================================================
+
+-- 1) emu_cockpit_s9_schema (S9_1)
+--    firmendaten (versioniert über gueltig_ab), bankkonten (Zweck, ein aktives Standardkonto, IBAN nur Inhaber, im Protokoll maskiert),
+--    nummernkreise (Code und Jahr, Zähler unter Zeilensperre, keine Sequenz), steuerregeln (Code und Fassung, Stand belegt oder prüfen),
+--    belege (Entwurf frei, ab Ausstellen eingefroren, nie löschbar), beleg_positionen (Netto = Menge × Preis × (1 − Rabatt), auf Cent),
+--    zahlungen (nur anfügen, Berichtigung per Gegenbuchung). Schutz-Trigger mit Schalter emu.beleg_intern für Nummer, Status, PDF, Storno.
+--    Rechte RE22: lesen Inhaber und Buchhaltung, schreiben Inhaber, Zahlungen über Funktion auch Buchhaltung. datei_import Ziel beleg.
+-- 2) emu_cockpit_s9_funktionen (S9_2)
+--    f_beleg_entwurf (Vorlage letzte Rechnung an den Kunden, Steuerregel aus Land und UID, Leistung Vormonat), f_beleg_pruefen (lit a bis i,
+--    UID über 10.000 €, Reverse Charge, Zustimmung E-Rechnung, TikTok doppelt, Zeitraum, Frist 6 Monate, Fremdwährung, Bankkonto),
+--    f_beleg_ausstellen (Nummer unter Zeilensperre, Abzüge von Empfänger, Aussteller und Konto, Aufbewahrung bis Jahresende + 7),
+--    f_beleg_pdf_setzen, f_beleg_pdf_fehler, f_beleg_pdf_hochgeladen, f_beleg_stornieren (ST-Reihe, nie „Gutschrift“), f_beleg_korrigieren
+--    (Storno und neuer Entwurf mit Verweis), f_zahlung_erfassen, f_zahlung_gegenbuchung, f_beleg_zahlungen_nachziehen (Status, Guthaben-Aufgabe,
+--    sonstige Erlöse im Zahlungsmonat, Portalbeleg: Eingang am Bonus), f_portalbeleg_erfassen, Views v_belege_liste, v_offene_posten,
+--    v_zahlungen, f_belege_archiv_pruefen im Nachtlauf (Größe und eTag, Aufgaben BELEG_PDF und BELEG_PDF_FEHLT).
+-- 3) emu_cockpit_s9_portal_einnahmen (S9_3)
+--    f_portalbeleg_kern (für Cockpit und Migration), verknüpft die Einnahme des Monats, übernimmt einen dort erfassten Eingang als Zahlung;
+--    f_portalbeleg_verwerfen bei Tippfehlern (Nummer wieder frei), f_einnahme_setzen bucht bei verknüpftem Portalbeleg die Zahlung am Beleg,
+--    f_beleg_pdf_pfad, v_belege_liste offen in Fremdwährung genau, Regel-Aufgabe Portalbeleg nennt „ohne Beleg“ und „ohne Zahlung“ getrennt.
+-- 4) emu_cockpit_s9_m8_m9_daten (S9_4)
+--    Firmendaten aus den Rechnungen, Konten BTV Kufstein (Standard Rechnungen) und bank99 (TikTok), Nummernkreise 2026 (RE bei 002),
+--    Steuerregeln AT20, AT13, AT10, RC_EU, DRITTLAND, KU, FREI. Kunden K-0001 und K-0002 mit Anschrift, UID und Standards.
+--    EMU-2026-001 (09.08., Juli, 5.000 + 1.000) und EMU-2026-002 (07.09., August, 4.250 + 850) ausgestellt, Wortlaut unverändert,
+--    Excel-Erlös August mit EMU-2026-001 verknüpft. Zwölf Portalbelege (2025: 4 bezahlt; 2026 April und Juni bezahlt, Juni mit Zahlung
+--    und Kurs aus dem Eingang; August DE und UK eingereicht mit den Beträgen der Belege). Vierzehn Zeilen im Datei-Import.
+-- 5) emu_cockpit_s9_abgleich_hinweis: August Umsatz −0,79 € durch die Portalbelege statt der Schätzung, im Abgleich vermerkt.
+-- 6) emu_cockpit_s9_nullzeile (S9_5): nach einer Gegenbuchung bleibt keine Erlöszeile mit 0 € stehen.
+-- 7) emu_cockpit_s9_ui_stuetzen (S9_6): f_bankkonto_standard, v_steuerregeln (aktuelle Fassung je Code).
+-- 8) emu_cockpit_s9_testbelege_entfernen (S9_7): 200 Testbelege der Nummernabnahme entfernt, Schutz danach wieder aktiv.
+-- 9) emu_cockpit_s9_betrieb_pdf_dienst: Betriebskontrolle „EMU PDF-Dienst“ (gelb: PDF fehlt über eine Stunde, rot: Archivprüfung schlägt an).
+
+-- Edge Function beleg-pdf (verify_jwt, Version 1): nur Inhaber (f_ist_inhaber) oder Dienstschlüssel. pdf-lib 1.17.1 mit fontkit,
+-- Noto Sans von jsDelivr (beim Kaltstart geladen), Logo eingebettet (Badge 160 px). A4, Layout des Rechnungstools, Deutsch oder Englisch,
+-- Metazeile mit Datum, Zeitraum, Fälligkeit, Kundennummer, UID Kunde, Summen, Steuerhinweis mit Land, Kurszeile bei Fremdwährung mit Steuer,
+-- Zahlungsblock mit Verwendungszweck gleich Nummer, Fußzeile mit allen Firmendaten und Seitenzahl. Ablage emu-belege/{jahr}/{nummer}.pdf
+-- ohne Überschreiben, SHA-256 an f_beleg_pdf_setzen. Vorschau { id, vorschau: true } nur für Entwürfe, mit Wasserzeichen, ohne Ablage.
+
+-- Abnahme 06.10.2026:
+--  „100 parallel ausgestellte Testbelege ergeben 100 lückenlose Nummern“: zwölf pg_cron-Jobs starteten innerhalb von 91 ms,
+--  zehn stellten je zehn Belege aus (Commit nach jedem Beleg), zwei stellten je fünf aus und nahmen jeden zurück. Ergebnis EMU-2098-001 bis 100,
+--  keine Lücke, keine doppelte Nummer, 99 Wechsel zwischen den Jobs in 100 Nummern, Zähler 100. Zusätzlich 100 Belege nacheinander (2099).
+--  „Ausgestellter Beleg ist weder änderbar noch löschbar“: Änderung Kopf und Position 42501, Status und Nummer von Hand 42501,
+--  Löschen als Inhaber 0 Zeilen (RLS), als Datenbank-Eigentümer 42501 (Trigger), Zahlung ändern 42501.
+--  „PDF enthält alle Pflichtangaben laut Prüfliste“: lokal mit derselben pdf.ts erzeugt und gerendert (Rechnung, Englisch Drittland mit Rabatt,
+--  Storno, Entwurf über drei Seiten, USD mit Steuer): Name und Anschrift beider Seiten, Menge und Bezeichnung, Zeitraum, Entgelt, Satz,
+--  Steuer, Datum, Nummer, eigene UID, UID Kunde, Steuerhinweis, Kurs nach § 20 Abs 6. Storno heißt „Stornorechnung“.
+--  Ablauf mit Rücknahme als Edin: Entwurf aus Vorlage EMU-2026-002 (4.250, AT20, Ziel 0, September), Position mit Rabatt (4.430 / 886 / 5.316),
+--  Prüfung gelb (Zustimmung E-Rechnung, Datum in der Zukunft), Ausstellen EMU-2099-001, Teilzahlung 1.000 → teilweise bezahlt, Erlös
+--  833,33 im Oktober, Gegenbuchung → 0 und Zeile entfernt, Überzahlung → Guthaben-Aufgabe 684 €, Storno ST-2026-001 mit Guthaben −6.000,
+--  Korrektur mit neuem Entwurf und Verweis, Portalbeleg August BK: doppelt gesperrt, Betrag ändern gesperrt, Eingang über Einnahmen wird
+--  Zahlung (Kurs 0,847619), Verwerfen erst nach Gegenbuchung, Neuerfassung mit gleicher Nummer, PDF-Pfad mit Zusatz.
+--  Rollen: Alex und Nadira sehen null Zeilen, alle Funktionen 42501, anon 42501. Security Advisor: keine Warnung im Schema emu.
+
+-- Nachtrag Datenbank: emu_cockpit_s9_original_pdf_schutz
+--  Übernommene Belege (Quelle migration, außer Portalbelege) bekommen kein neu erzeugtes PDF: f_beleg_pdf_pfad_kern bricht für den
+--  Dienstschlüssel mit 22023 ab, f_beleg_pdf_setzen nimmt sie nur mit einem SHA-256 aus dem Datei-Import an. Das Original kommt über
+--  Verwaltung → Datei-Import (Ordner import-s9, vierzehn PDFs mit geprüftem Hash).
+
+-- Oberfläche (Lovable, Projekt 13c47d95):
+--  S9a: src/lib/belege.ts, /rechnungen (Liste mit Filtern, Summen je Währung, Neuer Beleg, Portalbeleg erfassen),
+--       /rechnungen/$id (Entwurf mit Prüfliste, Positionen inline, Strg Enter mit 10 s Rückgängig, Vorschau; ausgestellt mit PDF, Zahlungen,
+--       Storno, Korrektur, Gegenbuchung, Portal-PDF hochladen), 129 Schlüssel bel.* in de und bs.
+--  S9b (Commit 6d0e6c5, 9,3 Credits): ZahlungDialog und OffenePosten als Komponenten, /rechnungen/offen mit Taste B,
+--       /verwaltung/firma (Firmendaten als Fassungen, Bankkonten, Nummernkreise, Steuerregeln), Kundenakte mit Belegen und offenen Posten,
+--       Einnahmen mit Beleglink, Datei-Import kennt das Ziel Beleg.
+--  Browserprüfung 06.10.2026 als Edin: alle Seiten laden ohne Konsolenfehler, Vorschau liefert ein PDF (200, 35.840 Bytes),
+--       Entwurf angelegt und wieder gelöscht. Offen aus der Prüfung, in S10a behoben: Belegseite bei 375 px zu breit, Kontodialog
+--       ohne Pflicht für Bank und Kontoinhaber, Knopf „PDF erzeugen“ bei übernommenen Belegen.

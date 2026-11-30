@@ -1,0 +1,35 @@
+-- EMU Cockpit · Prüfbericht 12.10.2026, Befunde 4, 5, 7 (Auftrag Edin „ja bitte bauen“, 12.10.2026)
+-- Angewendet von Claude als Migration emu_pruefung_rpc_vorlage_steuerregel_bearbeiter. Volltext:
+--   select statements from supabase_migrations.schema_migrations where name = 'emu_pruefung_rpc_vorlage_steuerregel_bearbeiter';
+--
+-- Befund 5, Autor und Bearbeiter vom Client:
+--   notizen.autor war schon dicht: trg_notiz_neu setzt autor aus dem Login (f_meine_email), sonst f_akteur().
+--   Neu: Trigger trg_bearbeiter_login (before insert or update) auf emu.kandidaten und emu.leads, Funktion
+--   emu.f_trg_bearbeiter_login(): steht ein Login dahinter, gilt bearbeiter = Login-E-Mail, egal was der Client schickt.
+--   Ohne Login (Sweep, Website-Formular, SQL mit emu.akteur) bleibt der gelieferte Wert.
+--
+-- Befund 4, Vorlagen-Freigabe vom Client:
+--   emu.f_vorlage_status(p_code text, p_status text) returns (code, status, version, freigegeben_von, freigegeben_am)
+--   security invoker, nur Inhaber (42501), Status entwurf|freigegeben|deaktiviert (sonst 22023), Zeile gesperrt (for update),
+--   Freigabe mit Prüftreffern scheitert mit 23514 und hint 'pruef_treffer'. freigegeben_von/-am setzt weiterhin der
+--   Trigger vorlagen_vor_schreiben aus f_akteur(). Audit über trg_audit wie bisher.
+--
+-- Befund 7, Fassungsnummer der Steuerregel vom Client:
+--   emu.f_steuerregel_fassung(p_code, p_bezeichnung, p_satz_pct, p_gueltig_ab, p_hinweis_de, p_hinweis_en, p_grundlage,
+--     p_belegstatus default 'pruefen', p_quelle_url, p_braucht_uid, p_zm_pflicht, p_befreiungsgrund_pflicht) returns integer
+--   security invoker, nur Inhaber, pg_advisory_xact_lock je Code, version = max + 1, Code muss existieren,
+--   Satz 0 bis unter 100, Belegstatus belegt|pruefen. erfasst_von kommt aus dem Spaltenstandard f_akteur().
+--
+-- Rechte: execute für authenticated und service_role, nicht für anon; Triggerfunktion ohne Rechte für Clients.
+--
+-- Test mit Rücknahme 12.10.2026 (JWT-Simulation per request.jwt.claims, Rolle authenticated):
+--   Edin: Freigabe mit Treffern -> 23514 „Freigabe gesperrt: „banovi“, „šifre“, „uplate“ im Text“; link_bk freigegeben,
+--   freigegeben_von = Edin; zurück auf entwurf löscht freigegeben_von; Status „kaputt“ -> 22023.
+--   AT20 neue Fassung -> version 2, erfasst_von = Edin, f_steuersatz('AT20') = 20.00; Code XX -> 22023; Satz 150 -> 22023.
+--   Nadira: update kandidaten mit bearbeiter 'fremd@x' -> gespeichert nadirakdrc@gmail.com; Notiz mit autor 'fremd@x' ->
+--   autor nadirakdrc@gmail.com; f_vorlage_status und f_steuerregel_fassung -> 42501. Ohne Login -> 42501.
+--   Danach geprüft: AT20 weiter nur Version 1, link_bk entwurf, keine Testnotiz.
+--
+-- Client-Seite (Lovable-Auftrag 12.10.2026): vorlagen.tsx setStatus über f_vorlage_status; verwaltung.firma.tsx
+-- RegelDialog über f_steuerregel_fassung; KandidatenKarte.tsx und recruiting.bewerbungen.tsx senden autor/bearbeiter
+-- nicht mehr mit.

@@ -1,0 +1,43 @@
+-- =====================================================================
+-- EMU Cockpit · Stufe S6 Dashboard und Betrieb · Datenbank (05.10.2026)
+-- Volltext der Migrationen: select name, statements from supabase_migrations.schema_migrations
+--                           where name like 'emu_cockpit_s6%' order by version;
+-- =====================================================================
+
+-- 1) emu_cockpit_s6_lage (+ _lage_korrektur, _beitritt_nur_pipeline, _index_zuruecknahme)
+--    Einzeiler je Kachel, jeweils mit quelle und stand:
+--    v_lage_netzwerk (nur Inhaber): jüngste Periode des Monats aus v_monitor_markt ALLE, Ziel, lineare Hochrechnung,
+--      neue Creator (beigetreten_am im Monat und laut Export). W40: 2.538.812 Diamanten, 100 aktiv, Hochrechnung 19,7 Mio.
+--    v_lage_geld (nur Inhaber): letzter Abrechnungsmonat der Datenbank (Juli, Excel führt bis S8), Euro aus Betrag
+--      und Kurs, wenn amount_eur fehlt (Juli 9.221,60 €). Offene Auszahlungen netto (3 Fälle, 0 €, voll auf Schulden).
+--    v_lage_recruiting (Recruiting-Rollen): Trichter 7 Tage ohne zurückgenommene Kontakte, Beitritte nur aus der
+--      Pipeline (Regel 30.09.), Monatsziel neue Creator. 45 ms dank Teilindex auf Rücknahmen.
+--    v_lage_meine_creator (Inhaber alle, Manager eigene): aktiv/gesamt, Alarme, Ziele.
+--    v_task_laeufe (B2): sweep_log + task_laeufe.
+--    f_datenstand() (D3, alle Rollen, nur Metadaten): Export mit Stichtag und Importzeit (gelb ab 8, rot ab 15 Tagen,
+--      Einstellungen export_gelb_tage/export_rot_tage), Monatswerte (nur Inhaber), Sweep und Wächter mit Farbe aus B1.
+--    f_betrieb_status für authenticated freigegeben (prüft den Inhaber selbst).
+--    Einstellung dm_tageslimit_je_konto auf null gesetzt (Entscheidung Edin „kein Limit setzen“).
+
+-- 2) emu_cockpit_s6_nachtlauf (+ _nachtlauf_hinweis)
+--    f_regel_aufgaben(): ZIEL_FEHLT (ab ziel_frist_tag, bezug Partner TikTok LIVE BK), MONATSWERTE_ERFASSEN:JJJJ-MM
+--      (ab dem 5.), FEHLT_IM_EXPORT und GRUPPE_OHNE_MANAGER (Sammelaufgaben, Titel wird aktualisiert),
+--      EINSTIEG_OFFEN (nach 7 Tagen), TERMIN_ERGEBNIS (geplant, ein Tag vorbei, ohne Zusammenfassung → ohne_ergebnis).
+--      Die Übernahme-Aufgabe „Oktober-Ziele bei Marianna nachfassen“ trägt regel_code ZIEL_FEHLT, damit nichts doppelt kommt.
+--    f_nachtlauf(p_test_fehler): Verstoß-Fristen, Alarme, Regel-Aufgaben, je mit eigener Fehlerbehandlung,
+--      Abschlusszeile in task_laeufe (aufgabe nachtlauf). pg_cron „emu-nachtlauf“ 15 1 * * * (01:15 UTC).
+--    Betriebsampel neu: EMU DM-Wächter (1 Tag), EMU Nachtlauf (1 Tag, gelb bei Fehler im letzten Lauf),
+--      EMU Backstage-Import (8 Tage), EMU Bewerbungsformular (30 Tage, rot bis das Formular schreibt).
+--      Nachprüfung: bei leerer Prüfmenge zählt der letzte protokollierte Lauf.
+--    PDF-Dienst und Mailversand kommen mit S9 in die Ampel.
+
+-- Abnahme 05.10.2026 (mit Rücknahme): Ampel Nachtlauf rot vor dem ersten Lauf, grün nach normalem Lauf (74 ms),
+-- gelb nach absichtlich gestörtem Lauf. Regel-Aufgaben im Probelauf: Monatswerte 09/2026 (12 fehlen),
+-- 102 Creator fehlen im Export, Gruppen ohne Manager (Mica Ubica Team, Mica_ubica.007, Mica_ubica.07).
+-- Rollen: Alex sieht keine Netzwerk- und keine Geld-Kachel, Nadira nur Recruiting, Ampel nur Inhaber.
+-- Tempo: Netzwerk 28 ms, Geld 7, Recruiting 45, Meine Creator 38, Datenstand 48, Ampel 11.
+
+-- UI 05.10.2026: Lage je Rolle, Datenstand-Leiste, Verwaltung → Betrieb (Ampel, Läufe) gebaut und gegengelesen.
+-- Browserprüfung nach der Nachprüfung (23:08) bestanden, Handy 375 px ohne Querscrollen, keine Konsolenfehler.
+-- Korrektur Commit ff8e853 (2,1 Credits): reines Datum und alles ab 24 h zählt Wiener Kalendertage („gestern“),
+-- Heute-Liste des Inhabers fasst Alarme zu einer Zeile „{n} offene Alarme“ → /alarme zusammen.

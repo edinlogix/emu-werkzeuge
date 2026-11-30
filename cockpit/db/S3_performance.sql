@@ -1,0 +1,75 @@
+-- =====================================================================
+-- EMU Cockpit · Stufe S3 LIVE-Performance · Datenbank (05.10.2026)
+-- Volltext der Migrationen: select name, statements from supabase_migrations.schema_migrations
+--                           where name like 'emu_cockpit_s3%' order by version;
+-- =====================================================================
+
+-- 1) emu_cockpit_s3_perioden (L1)
+--    streamer_periods: art (woche, monat), beginn, stichtag (aus raw_range), tage (generiert).
+--    Trigger trg_periode_felder füllt die Felder bei jedem Insert/Update, auch für das HTML-Tool _5.
+--    f_juengste_exporte sortiert über stichtag statt über den Schlüssel als Text.
+
+-- 2) emu_cockpit_s3_tabellen
+--    Einstellungen neu: alarm_rueckgang_pct 30, alarm_min_tage 7, alarm_min_vormonat_diamanten 10000,
+--    alarm_inaktiv_min_tage_vormonat 5, ziel_frist_tag 3 (alle art annahme, Bestätigung durch Edin offen);
+--    alarm_erstes_live_min_minuten 10, verstoss_frist_tag 4, verstoss_schwelle_monat 9 (art regel).
+--    Tabellen:
+--      monatswerte (L4)       eindeutig je Creator und Monat, Schutz-Trigger sperrt abgeschlossene Abrechnungsmonate,
+--                             geprueft_von/am automatisch. Lesen admin + buchhaltung, schreiben admin.
+--      ziele_netzwerk (L5)    Ebene netzwerk/markt, Kennzahl, Wert, Quelle tiktok/emu. Lesen admin + manager.
+--      ziele_creator (C6)     Vorschlag, Ziel, Anreiz, anreiz_geldwert, Status vorschlag/angepasst/freigegeben.
+--                             Lesen admin + Manager der eigenen Creator, schreiben nur per RPC.
+--      alarme (L6)            ein offener Alarm je Creator und Art (Unique-Index). Lesen wie ziele_creator.
+--      live_sitzungen (L7)    bleibt leer, bis eine Quelle für Einzelsitzungen belegt ist.
+--      verstoesse (L8)        Frist per Trigger: Sperrende 23:59 UTC oder 4. des Folgemonats 23:59 UTC, das frühere.
+--                             Nach Fristablauf ohne Einspruch nur Notiz änderbar. Manager für eigene Creator.
+--    Protokoll (f_audit) auf monatswerte, ziele_netzwerk, ziele_creator, verstoesse.
+--    Oktoberziel neue Creator 30 (Vorgabe Edin 05.10.2026) als ziele_netzwerk.
+
+-- 3) emu_cockpit_s3_views (alle security_invoker)
+--    v_monitor_markt     L2, je Periode und Markt plus ALLE. Rechenweise wie EMU_Monitor_2.html:
+--                        Summen über alle Zeilen, pro Tag = Diamanten / Tage, Woche gegen Vorwoche gleicher Art,
+--                        Monat gegen diamonds_last_month / Tage des Vormonats. Geprüft: W40 BK 345.795,3/Tag usw.
+--    v_monitor_creator   L2, je Creator und Periode mit Bewegung (offline, absteiger, aufsteiger, neu) nach den
+--                        Schwellen des HTML-Monitors. Vergleich über den Creator mit allen Handles (besser als das
+--                        HTML-Tool, das Ultimate nach der Umbenennung als „neu“ zeigte).
+--    v_creator_monate    L3, ein Wert je Creator und Monat: Monatswert vor Monatsexport vor letztem Wochenstand.
+--    v_monatswerte_liste L4, letzte 12 Monate, Creator mit Abrechnung oder erfasstem Wert, Zustand fehlt bis geprueft.
+--    v_ziele_creator, v_ziele_netzwerk   C6/L5 mit Ist und Fortschritt.
+--    v_alarme, v_verstoesse (Status wirksam, violative), v_verstoesse_monat (Zähler gegen Schwelle).
+--    v_creator_liste     neue Spalten am Ende: vormonat_tag_pct, beitritt_geschaetzt, alarme.
+
+-- 4) emu_cockpit_s3_funktionen
+--    f_import_vorschau(p_key, p_raw_range, p_zeilen)               L1, schreibt nichts, nur Inhaber.
+--    f_import_periode(p_key, p_label, p_raw_range, p_zeilen, p_ersetzen)
+--                        L1, Periode anlegen oder je Markt ersetzen, EINE Einfügung, Abgleich läuft einmal.
+--                        Bestehende Periode ohne p_ersetzen: Fehler mit hint 'periode_existiert'.
+--    f_alarme_pruefen()  intern, nach jedem Import (Trigger) und nach Änderungen an Verstößen.
+--                        Rückgang ab Tag 7, inaktiv (keine neuen gültigen Tage seit Vorwoche, regelmäßig im Vormonat),
+--                        ohne erstes LIVE (is_new_creator und unter 10 LIVE-Minuten; der Backstage-Status
+--                        „Test nicht abgeschlossen“ steht in keinem Export), Verstoß offen.
+--                        Erledigt sich selbst, wenn die Ursache weg ist. Von Hand erledigte kommen in derselben
+--                        Periode nicht wieder.
+--    f_alarme_jetzt_pruefen(), f_alarm_erledigen(id)
+--    f_ziele_verteilen(ziel_id)   nur Diamanten, Gewicht = Vormonatsdiamanten (diamonds_last_month aus dem
+--                                 jüngsten Export des Zielmonats, sonst v_creator_monate des Vormonats).
+--    f_ziel_setzen(...)            Inhaber gibt direkt frei, Manager nur eigene Creator und ohne Geldwert.
+--    f_ziele_freigeben(ids)
+--    f_verstoesse_fristen()        intern, offen und Frist vorbei -> verfristet.
+--    f_trg_creator_abgleich ruft danach f_alarme_pruefen auf, beides mit eigener Fehlerbehandlung.
+--    f_creator_zusammenfuehren prüft jetzt auch Monatswerte, Ziele, Verstöße, LIVE-Sitzungen.
+
+-- Tests 05.10.2026 (alle mit Rücknahme): Import als Inhaber (Vorschau, Fehler ohne Ersetzen, Ersetzen mit
+-- 426 Zeilen, Status unverändert), Ziel 15 Mio. auf 238 Creator, Mai gesperrt, Verstoß-Fristen, Alex sieht
+-- nur eigene Creator und darf weder importieren noch Geld-Anreize noch Monatswerte. Tempo 4 bis 25 ms.
+-- Echter Lauf f_alarme_pruefen: 29 Alarme (26 inaktiv, 3 ohne erstes LIVE).
+-- Betriebsampel neu: logix.betrieb_systeme „EMU Alarme“ (firma emu, 8 Tage).
+
+-- 5) emu_cockpit_s3_perioden_datenfenster: v_creator_perioden nimmt beginn/ende aus streamer_periods
+--    (Datenfenster). W40 beginnt am 01.10., nicht am 28.09. Fund aus der Browserprüfung S3a.
+-- 6) emu_cockpit_s3_feinschliff: v_monatswerte_liste nur Creator mit Abrechnung, die im Monat in einem Export
+--    stehen (vorher auch aljooojunior123official und stefanstefis1997); v_verstoesse_monat liefert jeden der
+--    letzten 12 Monate, auch ohne Verstöße (Anzeige „0 von 9“ statt „– von –“).
+-- UI: S3a Commit ae2216f (13,9 Credits), S3b Commit a1a030f (15,6 Credits). Browserprüfung 05.10.2026 abends:
+-- alle Seiten ohne Konsolenfehler, Monitor = DB, Lücken KW 31/32 sichtbar, 375 px ohne seitliches Scrollen.
+-- Offen: Beleg-Upload bei Verstößen mit Inhaber-Konto, Manager-Sicht im Browser mit Alex, Abnahme-Import KW 41.

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>EMU Live Agentur – Offizielles TikTok LIVE Creator Network</title>
+  <meta name="description" content="EMU Live Agentur – Offizielles TikTok LIVE Creator Network aus Kufstein. Persönliche Betreuung, 24/7-Support über WhatsApp und eine Community in 3 Regionen – Balkan, DACH & UK.">
+  <link rel="stylesheet" href="style.css?v=160726">
+  <link rel="icon" href="assets/logo-badge.png">
+  <link rel="alternate" hreflang="de" href="https://emu-live-agentur.at/">
+  <link rel="alternate" hreflang="bs" href="https://emu-live-agentur.at/bs/">
+  <link rel="alternate" hreflang="hr" href="https://emu-live-agentur.at/bs/">
+  <link rel="alternate" hreflang="sr" href="https://emu-live-agentur.at/bs/">
+  <link rel="alternate" hreflang="x-default" href="https://emu-live-agentur.at/">
+  <script>
+    // Balkan-Sprachen automatisch zur BKS-Version leiten (außer der User hat bewusst DE gewählt)
+    if (!localStorage.getItem('spracheGewaehlt') && /^(bs|hr|sr)/i.test(navigator.language || '')) {
+      location.replace('/bs/');
+    }
+  </script>
+</head>
+<body>
+
+  <!-- ===== Navigation ===== -->
+  <header class="nav-wrap">
+    <nav class="nav container">
+      <a href="#home" class="logo">
+        <img src="assets/logo.png" alt="EMU Live Agentur Logo" class="logo-img"
+             onerror="this.style.display='none'; document.getElementById('logoFallback').style.display='inline-flex';">
+        <span class="logo-mark" id="logoFallback" style="display:none;">EMU</span>
+      </a>
+      <ul class="nav-links" id="navLinks">
+        <li><a href="#leistungen">Vorteile</a></li>
+        <li><a href="#onboarding">Beratung</a></li>
+        <li><a href="#faq">FAQ</a></li>
+        <li><a href="/bs/" class="lang-switch" onclick="localStorage.setItem('spracheGewaehlt','1')">🌍 BS·HR·SR</a></li>
+        <li><a href="#regionen" class="btn btn-small">Jetzt beitreten</a></li>
+      </ul>
+      <button class="nav-toggle" id="navToggle" aria-label="Menü öffnen">☰</button>
+    </nav>
+  </header>
+
+  <!-- ===== Hero ===== -->
+  <section class="hero" id="home">
+    <div class="hero-glow hero-glow-1"></div>
+    <div class="hero-glow hero-glow-2"></div>
+    <div class="container hero-inner">
+      <p class="hero-badge">🎥 Offizielles TikTok LIVE Creator Network</p>
+      <h1>Dein Weg zum erfolgreichen<br><span class="gradient-text">TikTok LIVE Streamer</span></h1>
+      <p class="hero-sub">
+        Die EMU Live Agentur begleitet dich von Anfang an: persönliche Betreuung,
+        24/7-Support über WhatsApp und eine Community über drei Regionen – starte jetzt dein Onboarding.
+      </p>
+      <div class="hero-cta">
+        <a href="#regionen" class="btn btn-primary">🚀 Jetzt Team beitreten</a>
+        <a href="#onboarding" class="btn btn-ghost">Kostenlose Beratung</a>
+      </div>
+      <ul class="hero-usp">
+        <li>✓ 100 % kostenloser Beitritt</li>
+        <li>✓ Offizieller TikTok-Partner</li>
+        <li>✓ Dein Account bleibt deiner</li>
+      </ul>
+      <div class="hero-stats">
+        <div class="stat">
+          <span class="stat-num">500+</span>
+          <span class="stat-label">Creator seit 2024</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">3</span>
+          <span class="stat-label">Regionen – Balkan · DACH · UK</span>
+        </div>
+        <div class="stat">
+          <span class="stat-num">24/7</span>
+          <span class="stat-label">Live Support</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Beitreten (Regionen) ===== -->
+  <section class="section" id="regionen">
+    <div class="container center">
+      <p class="section-kicker">In 30 Sekunden dabei</p>
+      <h2>Wähle deine Region &amp; tritt bei</h2>
+      <p class="lead">Ein Tipp auf deine Region öffnet die offizielle TikTok-Einladung der EMU Live Agentur – kostenlos und in wenigen Minuten erledigt.</p>
+      <div class="support-grid regions-grid">
+        <a class="support-card region-card" href="https://www.tiktok.com/t/ZMSTR6nbx/" target="_blank" rel="noopener" data-region="bk">
+          <div class="card-icon">🌍</div>
+          <h3>Balkan</h3>
+          <p>Bosnien · Kroatien · Serbien · Montenegro · Albanien · Nordmazedonien · Slowenien · Bulgarien · Griechenland</p>
+          <span class="region-cta">Jetzt beitreten →</span>
+        </a>
+        <a class="support-card region-card" href="https://www.tiktok.com/t/ZS2Ax6FXh/" target="_blank" rel="noopener" data-region="de">
+          <div class="card-icon">🇩🇪</div>
+          <h3>DACH-Region</h3>
+          <p>Deutschland · Österreich · Schweiz · Liechtenstein · Luxemburg</p>
+          <span class="region-cta">Jetzt beitreten →</span>
+        </a>
+        <a class="support-card region-card" href="https://www.tiktok.com/t/ZMkR6SRf6/" target="_blank" rel="noopener" data-region="uk">
+          <div class="card-icon">🇬🇧</div>
+          <h3>Großbritannien</h3>
+          <p>United Kingdom</p>
+          <span class="region-cta">Jetzt beitreten →</span>
+        </a>
+      </div>
+      <p class="form-note">Noch unsicher? <a href="#onboarding">Lass dich zuerst kostenlos beraten</a> – wir melden uns innerhalb von 48 Stunden.</p>
+    </div>
+  </section>
+
+  <!-- ===== Leistungen ===== -->
+  <section class="section section-alt" id="leistungen">
+    <div class="container">
+      <p class="section-kicker">Unsere Leistungen</p>
+      <h2>Alles, was du für deinen Erfolg brauchst</h2>
+      <div class="cards">
+        <div class="card">
+          <div class="card-icon">🎯</div>
+          <h3>Persönliche Betreuung</h3>
+          <p>Beratung, die genau auf dich zugeschnitten ist – von Content-Strategie über Stream-Zeiten bis zur Reichweitensteigerung. Für Anfänger und Profis.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">💰</div>
+          <h3>Verdienst &amp; Strategie</h3>
+          <p>Battle-/Match-Strategie, Geschenk-Optimierung und feste Sendepläne – wir helfen dir, aus deiner Reichweite echtes Einkommen zu machen.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🔑</div>
+          <h3>Stream-Key &amp; OBS-Freischaltung</h3>
+          <p>Streame professionell vom PC mit OBS &amp; Co. – wir schalten dir den Stream-Key frei. Perfekt für Gaming und aufwendige Setups.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🛡️</div>
+          <h3>Sperr- &amp; Einspruch-Support</h3>
+          <p>Account- oder Live-Sperre? Du legst Einspruch ein, wir legen als offizielle Agentur zusätzlich nach – und begleiten dich durch den ganzen Prozess.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🏆</div>
+          <h3>Battles &amp; Matches</h3>
+          <p>Gemeinsame Battles und Matches mit Creatorn aus dem EMU-Netzwerk – der stärkste Hebel für Reichweite und Diamanten.</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">🌍</div>
+          <h3>24/7 Support in 3 Sprachen</h3>
+          <p>Persönliche Ansprechpartner statt Ticket-System – auf Deutsch, Englisch und Bosnisch/Kroatisch/Serbisch. Rund um die Uhr erreichbar.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== EMU Live Support (Highlight) ===== -->
+  <section class="section" id="support">
+    <div class="container split">
+      <div class="split-text">
+        <p class="section-kicker">Exklusiv bei EMU</p>
+        <h2>EMU Live Support – dein direkter Draht. 24/7.</h2>
+        <p class="lead">
+          Kein Ticket-System, keine Warteschleife: Unser Support läuft direkt über
+          <strong>WhatsApp</strong>. Schreib uns wie einem Freund – und bekomm in Minuten
+          eine Antwort von echten Menschen.
+        </p>
+        <ul class="checklist">
+          <li>✅ Direkt über WhatsApp – die App hast du schon</li>
+          <li>✅ Antwort in Minuten, rund um die Uhr</li>
+          <li>✅ Echte Ansprechpartner in 3 Sprachen (DE · EN · BKS)</li>
+          <li>✅ Mitglieder erhalten VIP-Priorität</li>
+        </ul>
+        <a href="https://wa.me/15558584796" class="btn btn-whatsapp" target="_blank" rel="noopener">🟢 Jetzt auf WhatsApp schreiben</a>
+        <p class="form-note support-alt">Oder: <a href="#" id="openChatBtn">Live-Chat</a> · <a href="tel:+436766240912">+43 676 6240912</a> · <a href="mailto:es@emu-live-agentur.at">E-Mail</a></p>
+      </div>
+      <div class="split-visual">
+        <div class="chat-mock">
+          <div class="chat-mock-header">
+            <span class="chat-avatar">EMU</span>
+            <div>
+              <strong>EMU Live Support</strong>
+              <small>● online</small>
+            </div>
+          </div>
+          <div class="chat-body">
+            <div class="msg msg-in">Hilfe, mein LIVE wurde gesperrt 😰 <span class="msg-time">22:41</span></div>
+            <div class="msg msg-out">Kein Stress – wir kümmern uns sofort darum! 💪 <span class="msg-time">22:43</span></div>
+            <div class="msg msg-in">Danke!! 🙏 <span class="msg-time">22:44</span></div>
+            <div class="msg msg-out">Sperre ist aufgehoben – du kannst wieder live gehen 🚀 <span class="msg-time">23:05</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Über uns ===== -->
+  <section class="section section-alt" id="ueber-uns">
+    <div class="container split">
+      <div class="split-text">
+        <p class="section-kicker">Über uns</p>
+        <h2>Wir leben Live Streaming auf TikTok</h2>
+        <p class="lead">
+          Unsere Agentur wurde gegründet, um TikTok Live Streamer mit persönlicher Beratung
+          und professioneller Beratung zu unterstützen. Unser Team aus erfahrenen Social Media Profis,
+          Coaches und Support-Experten begleitet dich persönlich.
+        </p>
+        <ul class="checklist">
+          <li>✅ Erfahrene Social Media Profis &amp; Coaches</li>
+          <li>✅ Innovative Methoden, persönliches Engagement</li>
+          <li>✅ Strategien, die zu deinen Zielen und deinem Stil passen</li>
+          <li>✅ Persönliche Ansprechpartner statt anonymem Ticket-System</li>
+          <li>✅ Standort Kufstein, Tirol – Betreuung international</li>
+        </ul>
+      </div>
+      <div class="split-visual">
+        <div class="phone-mock">
+          <div class="phone-screen">
+            <div class="live-badge">● LIVE</div>
+            <div class="phone-emoji">🎤</div>
+            <div class="phone-name">@dein_name</div>
+            <div class="phone-viewers">👀 1.2K Zuschauer</div>
+            <div class="phone-gifts">
+              <span>🌹</span><span>🦁</span><span>💎</span><span>🚀</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== Onboarding ===== -->
+  <section class="section" id="onboarding">
+    <div class="container container-narrow">
+      <p class="section-kicker">Lieber zuerst sprechen?</p>
+      <h2 class="center">Kostenlose Beratung – wir melden uns bei dir</h2>
+      <p class="lead center">Beantworte ein paar kurze Fragen – wir melden uns innerhalb von 48 Stunden per E-Mail, Telefon oder WhatsApp und besprechen alles persönlich.</p>
+
+      <!-- Fortschrittsanzeige -->
+      <div class="wizard-progress" id="wizardProgress">
+        <div class="wizard-step-dot active" data-step="1"><span>1</span><small>Über dich</small></div>
+        <div class="wizard-line"></div>
+        <div class="wizard-step-dot" data-step="2"><span>2</span><small>Dein TikTok</small></div>
+        <div class="wizard-line"></div>
+        <div class="wizard-step-dot" data-step="3"><span>3</span><small>Deine Ziele</small></div>
+        <div class="wizard-line"></div>
+        <div class="wizard-step-dot" data-step="4"><span>4</span><small>Fertig</small></div>
+      </div>
+
+      <form class="form wizard" id="onboardingForm">
+
+        <!-- Schritt 1: Über dich -->
+        <fieldset class="wizard-panel active" data-panel="1">
+          <div class="form-row">
+            <div class="form-field">
+              <label for="name">Dein Name *</label>
+              <input type="text" id="name" name="name" required placeholder="Max Mustermann">
+            </div>
+            <div class="form-field">
+              <label for="email">E-Mail *</label>
+              <input type="email" id="email" name="email" required placeholder="du@beispiel.at">
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-field">
+              <label for="telefon">Telefon / WhatsApp</label>
+              <input type="tel" id="telefon" name="telefon" placeholder="+43 …">
+            </div>
+            <div class="form-field">
+              <label for="land">Land *</label>
+              <select id="land" name="land" required>
+                <option value="">Bitte wählen…</option>
+                <option>Österreich</option>
+                <option>Deutschland</option>
+                <option>Schweiz</option>
+                <option>Liechtenstein</option>
+                <option>Luxemburg</option>
+                <option>Großbritannien</option>
+                <option>Bosnien &amp; Herzegowina</option>
+                <option>Kroatien</option>
+                <option>Serbien</option>
+                <option>Montenegro</option>
+                <option>Albanien</option>
+                <option>Nordmazedonien</option>
+                <option>Slowenien</option>
+                <option>Bulgarien</option>
+                <option>Griechenland</option>
+                <option>Anderes Land</option>
+              </select>
+            </div>
+          </div>
+          <div class="wizard-nav">
+            <span></span>
+            <button type="button" class="btn btn-primary" data-next>Weiter →</button>
+          </div>
+        </fieldset>
+
+        <!-- Schritt 2: Dein TikTok -->
+        <fieldset class="wizard-panel" data-panel="2">
+          <div class="form-row">
+            <div class="form-field">
+              <label for="tiktok">TikTok-Username *</label>
+              <input type="text" id="tiktok" name="tiktok" required placeholder="@dein_username">
+            </div>
+            <div class="form-field">
+              <label for="follower">Follower (ungefähr)</label>
+              <select id="follower" name="follower">
+                <option value="">Bitte wählen…</option>
+                <option>Unter 1.000</option>
+                <option>1.000 – 10.000</option>
+                <option>10.000 – 50.000</option>
+                <option>Über 50.000</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-field">
+            <label for="erfahrung">Bist du schon live gegangen? *</label>
+            <select id="erfahrung" name="erfahrung" required>
+              <option value="">Bitte wählen…</option>
+              <option>Nein, noch nie – ich will starten</option>
+              <option>Ja, gelegentlich</option>
+              <option>Ja, ich streame regelmäßig</option>
+              <option>Ich bin bereits bei einer anderen Agentur</option>
+            </select>
+          </div>
+          <div class="wizard-nav">
+            <button type="button" class="btn btn-ghost" data-prev>← Zurück</button>
+            <button type="button" class="btn btn-primary" data-next>Weiter →</button>
+          </div>
+        </fieldset>
+
+        <!-- Schritt 3: Deine Ziele -->
+        <fieldset class="wizard-panel" data-panel="3">
+          <div class="form-field">
+            <label for="zeit">Wie viel Zeit kannst du pro Woche investieren? *</label>
+            <select id="zeit" name="zeit" required>
+              <option value="">Bitte wählen…</option>
+              <option>Unter 5 Stunden</option>
+              <option>5 – 10 Stunden</option>
+              <option>10 – 20 Stunden</option>
+              <option>Mehr als 20 Stunden</option>
+            </select>
+          </div>
+          <div class="form-field">
+            <label for="ziele">Was sind deine Ziele? (optional)</label>
+            <textarea id="ziele" name="ziele" rows="4" placeholder="Was streamst du? Was möchtest du erreichen? Nebeneinkommen, Hauptberuf, Community aufbauen…"></textarea>
+          </div>
+          <div class="form-field checkbox-field">
+            <label>
+              <input type="checkbox" id="datenschutz" name="datenschutz" required>
+              Ich stimme zu, dass meine Angaben zur Kontaktaufnahme gespeichert werden (<a href="/datenschutz.html" target="_blank" rel="noopener">Datenschutzerklärung</a>). *
+            </label>
+          </div>
+          <!-- Honeypot: für Menschen unsichtbar, Bots füllen es aus -->
+          <div class="honeypot" aria-hidden="true">
+            <label for="website">Website</label>
+            <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+          </div>
+          <p class="form-error" id="formError" hidden>
+            ⚠️ Das Absenden hat leider nicht geklappt. Bitte versuch es gleich nochmal –
+            oder schreib uns direkt auf <a href="https://wa.me/15558584796" target="_blank" rel="noopener">WhatsApp</a>.
+          </p>
+          <div class="wizard-nav">
+            <button type="button" class="btn btn-ghost" data-prev>← Zurück</button>
+            <button type="submit" class="btn btn-primary">Onboarding abschließen 🚀</button>
+          </div>
+        </fieldset>
+
+      </form>
+
+      <!-- Schritt 4: Erfolg -->
+      <div class="form-success" id="formSuccess" hidden>
+        <div class="success-icon">🎉</div>
+        <h3>Willkommen bei EMU!</h3>
+        <p>Dein Onboarding ist abgeschlossen. Wir melden uns innerhalb von 48 Stunden bei dir –
+           per E-Mail oder Telefon.</p>
+        <div id="regionInvite" hidden>
+          <p><strong>Du kannst sofort loslegen:</strong> Tritt der Agentur direkt über TikTok bei –</p>
+          <a class="btn btn-primary" id="regionInviteBtn" href="#" target="_blank" rel="noopener">Zur TikTok-Einladung 🚀</a>
+        </div>
+        <p class="form-note">Fragen in der Zwischenzeit? Nutze unseren <a href="#support">EMU Live Support</a>.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== FAQ ===== -->
+  <section class="section section-alt" id="faq">
+    <div class="container container-narrow">
+      <p class="section-kicker">Häufige Fragen</p>
+      <h2>FAQ</h2>
+      <details>
+        <summary>Kostet das Onboarding etwas?</summary>
+        <p>Nein. Das Onboarding und die Erstberatung sind komplett kostenlos und unverbindlich. Wir besprechen danach gemeinsam, wie eine Zusammenarbeit aussehen kann.</p>
+      </details>
+      <details>
+        <summary>Wie flexibel ist die Zusammenarbeit?</summary>
+        <p>Der Beitritt ist kostenlos und dein Account bleibt immer zu 100 % deiner. In den ersten 15 Tagen kannst du jederzeit sofort austreten. Danach gelten die offiziellen TikTok-Regeln für alle Creator Networks: 30 Tage Ankündigung plus eine anschließende Wartezeit, bevor du einer anderen Agentur beitreten kannst. Alle Details erklären wir dir transparent im Onboarding.</p>
+      </details>
+      <details>
+        <summary>Brauche ich schon Follower oder Live-Erfahrung?</summary>
+        <p>Nein. Wir betreuen sowohl komplette Anfänger als auch erfahrene Streamer. Motivation und Regelmäßigkeit zählen mehr als Follower-Zahlen – und über die Agentur können wir dich auch ohne 1.000 Follower für LIVE freischalten lassen.</p>
+      </details>
+      <details>
+        <summary>Kann ich vom PC aus streamen (OBS / Stream-Key)?</summary>
+        <p>Ja! Als EMU-Mitglied helfen wir dir bei der Stream-Key-Freischaltung, damit du mit OBS, Streamlabs &amp; Co. professionell vom PC streamen kannst – ideal für Gaming.</p>
+      </details>
+      <details>
+        <summary>Wie läuft die Betreuung ab?</summary>
+        <p>Nach dem Onboarding bekommst du einen persönlichen Ansprechpartner. Gemeinsam entwickeln wir deine Strategie – Content, Stream-Zeiten, Battles und Wachstum.</p>
+      </details>
+      <details>
+        <summary>Wie erreiche ich den Support als Mitglied?</summary>
+        <p>Über WhatsApp (EMU Live Support – antwortet rund um die Uhr) oder per E-Mail. Mitglieder erhalten bevorzugten VIP-Support.</p>
+      </details>
+      <details>
+        <summary>Verliere ich die Kontrolle über meinen TikTok-Account?</summary>
+        <p>Nein, niemals. Dein Account bleibt zu 100 % deiner. Die Zusammenarbeit läuft offiziell über TikTok und kann jederzeit beendet werden.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <img src="assets/logo.png" alt="EMU Live Agentur Logo" class="logo-img logo-img-footer">
+        <p>Offizielles TikTok LIVE Creator Network.<br>
+           Unterer Stadtplatz 11/Top 3-9<br>6330 Kufstein, Österreich</p>
+      </div>
+      <div class="footer-col">
+        <h4>Navigation</h4>
+        <a href="#leistungen">Leistungen</a>
+        <a href="#ueber-uns">Über uns</a>
+        <a href="#onboarding">Onboarding</a>
+        <a href="#support">Support</a>
+      </div>
+      <div class="footer-col">
+        <h4>Kontakt</h4>
+        <a href="mailto:es@emu-live-agentur.at">es@emu-live-agentur.at</a>
+        <a href="tel:+436766240912">+43 676 6240912</a>
+        <a href="https://www.tiktok.com" target="_blank" rel="noopener">TikTok</a>
+      </div>
+      <div class="footer-col">
+        <h4>Rechtliches</h4>
+        <a href="/impressum.html">Impressum</a>
+        <a href="/datenschutz.html">Datenschutz</a>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      © 2026 EMU Live Agentur. Alle Rechte vorbehalten.
+    </div>
+  </footer>
+
+  <!-- ===== Schwebender Support-Button (Fallback, bis Superchat aktiv ist) ===== -->
+  <button class="chat-fab" id="chatFab" aria-label="EMU Live Support öffnen">
+    <span class="chat-fab-icon">💬</span>
+    <span class="chat-fab-label">EMU Live Support</span>
+  </button>
+  <div class="chat-popup" id="chatPopup" hidden>
+    <div class="chat-popup-header">
+      <strong>EMU Live Support</strong>
+      <button id="chatClose" aria-label="Schließen">✕</button>
+    </div>
+    <p>Hi! 👋 Schreib uns auf WhatsApp – unser Support antwortet rund um die Uhr:</p>
+    <a class="btn btn-primary btn-full" href="https://wa.me/15558584796" target="_blank" rel="noopener">🟢 WhatsApp schreiben</a>
+    <a class="btn btn-ghost btn-full" href="mailto:es@emu-live-agentur.at">✉️ E-Mail schreiben</a>
+  </div>
+
+  <!-- Superchat Web Widget (EMU Live Support) – aktiv seit 21.08.2026 -->
+  <script src='https://widget.superchat.de/snippet.js?applicationKey=WCl63OMZ0e8EGNM497QdXvqkjA' referrerpolicy='no-referrer-when-downgrade'></script>
+
+  <script src="script.js?v=210826b"></script>
+</body>
+</html>
